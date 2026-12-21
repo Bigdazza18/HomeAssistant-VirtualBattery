@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Virtual Battery",
+        "description": "Select a UK import cost sensor with half-hourly charges in kWh and £/kWh, such as EDF Energy previous accumulative cost. Leave the optional fields blank unless your sources match the documented formats.",
+        "data": {
+          "meter": "Electricity import cost",
+          "ev": "EV energy ledger (optional)",
+          "free": "Free electricity sessions (optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_meter": "Select an available import sensor with a charges attribute.",
+      "duplicate_source": "Choose different entities for each input."
+    },
+    "abort": { "already_configured": "Only one replay can be configured." }
+  }
+}

@@ -1,0 +1,155 @@
+configure:
+  description: Change simulation settings and replay the saved readings. Prices use
+    pence.
+  fields:
+    batteries:
+      name: Batteries
+      selector:
+        number:
+          max: 20
+          min: 1
+          mode: box
+          step: 1
+    battery_standby:
+      name: Battery standby
+      selector:
+        number:
+          max: 100
+          min: 0
+          mode: box
+          step: any
+    capacity:
+      name: Capacity
+      selector:
+        number:
+          max: 200
+          min: 1
+          mode: box
+          step: any
+    cost:
+      name: Cost
+      selector:
+        number:
+          max: 1000000
+          min: 1
+          mode: box
+          step: any
+    efficiency:
+      name: Efficiency
+      selector:
+        number:
+          max: 100
+          min: 10
+          mode: box
+          step: any
+    end_hour:
+      name: End hour
+      selector:
+        number:
+          max: 23
+          min: 0
+          mode: box
+          step: 1
+    fixed_daily:
+      name: Fixed daily
+      selector:
+        number:
+          max: 1000
+          min: 0
+          mode: box
+          step: any
+    fixed_rate:
+      name: Fixed rate
+      selector:
+        number:
+          max: 1000
+          min: 0
+          mode: box
+          step: any
+    flexible_daily:
+      name: Flexible daily
+      selector:
+        number:
+          max: 1000
+          min: 0
+          mode: box
+          step: any
+    flexible_rate:
+      name: Flexible rate
+      selector:
+        number:
+          max: 1000
+          min: 0
+          mode: box
+          step: any
+    infer_ev:
+      name: Infer ev
+      selector:
+        number:
+          max: 1
+          min: 0
+          mode: box
+          step: 1
+    opening_soc:
+      name: Opening soc
+      selector:
+        number:
+          max: 100
+          min: 0
+          mode: box
+          step: any
+    power:
+      name: Power
+      selector:
+        number:
+          max: 100
+          min: 0.1
+          mode: box
+          step: any
+    reserve:
+      name: Reserve
+      selector:
+        number:
+          max: 99
+          min: 0
+          mode: box
+          step: any
+    retention:
+      name: Retention
+      selector:
+        number:
+          max: 100
+          min: 1
+          mode: box
+          step: any
+    standby:
+      name: Standby
+      selector:
+        number:
+          max: 500
+          min: 0
+          mode: box
+          step: any
+    standing:
+      name: Standing
+      selector:
+        number:
+          max: 1000
+          min: 0
+          mode: box
+          step: any
+    start_hour:
+      name: Start hour
+      selector:
+        number:
+          max: 23
+          min: 0
+          mode: box
+          step: 1
+  name: Configure replay
+recalculate:
+  name: Recalculate savings
+refresh:
+  name: Refresh meter history
+restore:
+  name: Restore default settings

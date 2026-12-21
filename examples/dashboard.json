@@ -1,0 +1,48 @@
+{
+  "views": [
+    {
+      "title": "Overview",
+      "path": "overview",
+      "cards": [
+        {
+          "type": "custom:virtual-battery-card",
+          "page": "overview"
+        }
+      ],
+      "type": "panel"
+    },
+    {
+      "title": "Half hours",
+      "path": "profile",
+      "cards": [
+        {
+          "type": "custom:virtual-battery-card",
+          "page": "profile"
+        }
+      ],
+      "type": "panel"
+    },
+    {
+      "title": "Payback",
+      "path": "payback",
+      "cards": [
+        {
+          "type": "custom:virtual-battery-card",
+          "page": "payback"
+        }
+      ],
+      "type": "panel"
+    },
+    {
+      "title": "Settings",
+      "path": "settings",
+      "cards": [
+        {
+          "type": "custom:virtual-battery-card",
+          "page": "settings"
+        }
+      ],
+      "type": "panel"
+    }
+  ]
+}

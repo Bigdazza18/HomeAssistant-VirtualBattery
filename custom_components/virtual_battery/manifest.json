@@ -1,0 +1,14 @@
+{
+  "domain": "virtual_battery",
+  "name": "Virtual Battery",
+  "codeowners": ["@Bigdazza18"],
+  "config_flow": true,
+  "dependencies": ["http", "recorder"],
+  "documentation": "https://github.com/Bigdazza18/HomeAssistant-VirtualBattery",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Bigdazza18/HomeAssistant-VirtualBattery/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
