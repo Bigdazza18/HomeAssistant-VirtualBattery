@@ -1,0 +1,25 @@
+views:
+  - title: Overview
+    path: overview
+    type: panel
+    cards:
+      - type: custom:virtual-battery-card
+        page: overview
+  - title: Half hours
+    path: profile
+    type: panel
+    cards:
+      - type: custom:virtual-battery-card
+        page: profile
+  - title: Payback
+    path: payback
+    type: panel
+    cards:
+      - type: custom:virtual-battery-card
+        page: payback
+  - title: Settings
+    path: settings
+    type: panel
+    cards:
+      - type: custom:virtual-battery-card
+        page: settings

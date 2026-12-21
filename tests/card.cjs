@@ -1,5 +1,6 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
+const { views } = require("../examples/dashboard.json");
 const a = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
 (async () => {
   const browser = await chromium.launch(
@@ -17,12 +18,13 @@ const a = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
     });
     for (const width of [1100, 375, 320]) {
       await page.setViewportSize({ width, height: 850 });
-      for (const view of ["overview", "profile", "payback", "settings"]) {
+      for (const { cards: [config] } of views) {
+        const view = config.page;
         await page.evaluate(
-          ({ view, a }) => {
+          ({ config, a }) => {
             const el = document.createElement("virtual-battery-card");
             document.body.replaceChildren(el);
-            el.setConfig({ page: view });
+            el.setConfig(config);
             el.hass = {
               states: {
                 "sensor.virtual_battery_replay": {
@@ -34,7 +36,7 @@ const a = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
               callService: (...args) => (window.called = args),
             };
           },
-          { view, a },
+          { config, a },
         );
         const body = await page.locator("main").innerText({ timeout: 2000 });
         assert.doesNotMatch(body, /undefined|NaN|Invalid Date/);
@@ -42,10 +44,16 @@ const a = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
           await page.evaluate(() => document.body.scrollWidth > innerWidth + 1),
           false,
         );
+        if (width === 1100 && process.env.PREVIEW) {
+          if (view === "overview")
+            await page.screenshot({ path: "docs/overview.png" });
+          await page.screenshot({
+            path: `docs/dashboard-${view}.png`,
+            fullPage: true,
+          });
+        }
         if (view === "overview") {
           assert.match(body, /Flat A without battery/);
-          if (width === 1100 && process.env.PREVIEW)
-            await page.screenshot({ path: "docs/overview.png" });
           await page.locator("[data-period=day]").click();
           await page.locator('[data-step="1"]').click();
           assert.match(await page.locator("#net").innerText(), /8 Feb 2025/);

@@ -6,6 +6,8 @@ What would a home battery have saved you last week? Virtual Battery replays your
 
 *Example using fictional readings. The headline compares electricity costs with and without storage on the same tariff.*
 
+[Explore all four dashboard views](examples/README.md) · [Copy dashboard YAML](examples/dashboard.yaml) · [Copy dashboard JSON](examples/dashboard.json)
+
 ## Before installing
 
 - Home Assistant 2026.10 or newer with Recorder and HTTP enabled. One simulation per installation.
@@ -17,7 +19,7 @@ What would a home battery have saved you last week? Virtual Battery replays your
 1. In Home Assistant Marketplace (or HACS on earlier versions), open **Custom repositories**. Add `https://github.com/Bigdazza18/HomeAssistant-VirtualBattery` as **Integration**. Search for **Virtual Battery** and download it. Alternatively, unpack the [release ZIP](https://github.com/Bigdazza18/HomeAssistant-VirtualBattery/releases/latest) into your Home Assistant configuration directory so the manifest is at `custom_components/virtual_battery/manifest.json`.
 2. Restart Home Assistant. Go to **Settings → Devices & services → Add integration → Virtual Battery**. Select your electricity import cost sensor. Leave the two optional sources blank unless they match the formats below.
 3. Enable advanced mode in your profile. In **Settings → Dashboards → three-dot menu → Resources**, add `/virtual_battery/card.js` as a **JavaScript module**. Refresh the browser.
-4. Create an empty dashboard. In its raw configuration editor paste the contents of [dashboard.json](examples/dashboard.json) for the Overview, Half hours, Payback and Settings views. JSON is valid YAML. Use a new dashboard to avoid replacing existing views.
+4. Create an empty dashboard. In its raw configuration editor paste the contents of [dashboard.yaml](examples/dashboard.yaml) or [dashboard.json](examples/dashboard.json) for the Overview, Half hours, Payback and Settings views. JSON is valid YAML. Use a new dashboard to avoid replacing existing views.
 
 To add one manual card instead, use the following YAML. Choose `overview`, `profile`, `payback` or `settings`. Adjust the entity if you renamed the sensor.
 
