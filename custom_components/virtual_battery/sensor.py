@@ -60,6 +60,7 @@ class Replay(SensorEntity):
 
     def __init__(self, hass, entry):
         self._attr_unique_id = entry.entry_id
+        self.standing_sensor = entry.data.get("standing_sensor")
         self.sources = {v: k for k, v in entry.data.items()}
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.lock = asyncio.Lock()
@@ -99,7 +100,9 @@ class Replay(SensorEntity):
     async def service(self, call):
         await self.refresh(
             backfill=call.service == "refresh",
-            changes=DEFAULT if call.service == "restore" else call.data,
+            changes=self.db.get("restore_settings", DEFAULT)
+            if call.service == "restore"
+            else call.data,
         )
 
     def read_history(self):
@@ -135,15 +138,40 @@ class Replay(SensorEntity):
             )
             for entity, kind in self.sources.items():
                 current = self.hass.states.get(entity)
+                if kind == "standing_sensor":
+                    if current:
+                        try:
+                            value = float(current.state) * 100
+                            if 0 <= value <= 1000:
+                                cfg["standing"] = round(value, 6)
+                        except ValueError:
+                            pass
+                    continue
                 for item in [
                     *groups.get(entity, []),
                     state if state and state.entity_id == entity else None,
                     current,
                 ]:
                     if item:
-                        collect(self.db, kind, item.state, item.attributes)
+                        if "start" in self.db:
+                            points = {}
+                            collect(points, kind, item.state, item.attributes)
+                            for key, value in points.get(kind, {}).items():
+                                if kind == "meter" and int(key) < self.db["start"]:
+                                    continue
+                                if kind == "ev" and int(key) < self.db["start"] - 3600:
+                                    continue
+                                if kind == "free" and value <= self.db["start"]:
+                                    continue
+                                self.db.setdefault(kind, {})[key] = value
+                        else:
+                            collect(self.db, kind, item.state, item.attributes)
             self.db["settings"] = cfg
             result = await self.hass.async_add_executor_job(summary, self.db, cfg)
+            if self.db.get("labels"):
+                result["labels"] = self.db["labels"]
+            if self.standing_sensor:
+                result["automatic_standing"] = True
             await self.store.async_save(self.db)
             if self.active:
                 self._attr_native_value = result["status"]

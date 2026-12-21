@@ -4,7 +4,6 @@ from pathlib import Path
 
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
-from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers.storage import Store
 
 DOMAIN = "virtual_battery"
@@ -22,9 +21,9 @@ async def async_setup(hass, config):
 
 async def async_setup_entry(hass, entry):
     if "meter" not in entry.data:
-        raise ConfigEntryError(
-            "Legacy installation detected. Restore the previous version before migrating."
-        )
+        from .migration import import_legacy
+
+        await import_legacy(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

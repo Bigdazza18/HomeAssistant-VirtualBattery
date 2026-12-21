@@ -11,3 +11,4 @@ node_modules/
 *.zip
 seed.json
 secrets.yaml
+virtual_battery_migration.json

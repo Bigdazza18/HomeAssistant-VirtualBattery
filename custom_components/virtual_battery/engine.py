@@ -46,7 +46,7 @@ def collect(db, kind, state, attrs):
             t = int(data["t"])
             energy = float(data["e"])
             if 0 < t < 10**10 and isfinite(energy) and energy >= 0:
-                db.setdefault("ev", {})[str(t)] = [energy, bool(data.get("p")), None]
+                db.setdefault("ev", {})[str(t)] = [energy, data.get("p"), data.get("h")]
         except (ValueError, TypeError, KeyError, OverflowError):
             pass
         return
@@ -72,6 +72,8 @@ def complete_days(db):
     groups = defaultdict(dict)
     for key, v in db.get("meter", {}).items():
         t = int(key)
+        if t < db.get("start", 0):
+            continue
         day = datetime.fromtimestamp(t, TZ).replace(
             hour=0, minute=0, second=0, microsecond=0
         )

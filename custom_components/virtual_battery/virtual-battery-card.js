@@ -76,11 +76,16 @@ button,input{font:inherit;border:1px solid var(--line);border-radius:11px;backgr
   function comparisons({ t, dayCount }, c) {
     const daily = (dayCount * c.standing) / 100;
     const rows = [
-      ["Meter tariff", t.actual + daily, t.simulated + daily, "blue"],
+      [
+        c.labels?.meter || "Meter tariff",
+        t.actual + daily,
+        t.simulated + daily,
+        "blue",
+      ],
     ];
     for (const [id, name, colour] of [
-      ["fixed", "Flat B", "alternate"],
-      ["flexible", "Flat A", "flexible"],
+      ["fixed", c.labels?.fixed || "Flat B", "alternate"],
+      ["flexible", c.labels?.flexible || "Flat A", "flexible"],
     ]) {
       const rate = c[id + "_rate"] / 100,
         fees = (dayCount * c[id + "_daily"]) / 100;
@@ -113,7 +118,11 @@ button,input{font:inherit;border:1px solid var(--line);border-radius:11px;backgr
       cost,
       color,
     ]);
-    bars.push(["Meter tariff with battery", simulated, ""]);
+    bars.push([
+      (c.labels?.meter || "Meter tariff") + " with battery",
+      simulated,
+      "",
+    ]);
     const max = Math.max(0.001, ...bars.map((b) => b[1]));
     return panel(
       "Net savings",
@@ -351,7 +360,13 @@ button,input{font:inherit;border:1px solid var(--line);border-radius:11px;backgr
           .filter(([k]) => k in a.settings)
           .map(
             ([k, [name, min, max]]) =>
-              `<label>${name}<input type="number" step="${["batteries", "start_hour", "end_hour", "infer_ev"].includes(k) ? 1 : "any"}"  name="${k}" required min="${min}" max="${max}" value="${Number(a.settings[k])}"></label>`,
+              `<label>${name
+                .replace("Flat A", a.labels?.flexible || "Flat A")
+                .replace("Flat B", a.labels?.fixed || "Flat B")
+                .replace(
+                  "Meter tariff",
+                  a.labels?.meter || "Meter tariff",
+                )}${k === "standing" && a.automatic_standing ? " (automatic)" : ""}<input ${k === "standing" && a.automatic_standing ? "disabled" : ""} type="number" step="${["batteries", "start_hour", "end_hour", "infer_ev"].includes(k) ? 1 : "any"}"  name="${k}" required min="${min}" max="${max}" value="${Number(a.settings[k])}"></label>`,
           )
           .join(
             "",
@@ -382,14 +397,12 @@ button,input{font:inherit;border:1px solid var(--line);border-radius:11px;backgr
         root = this.shadowRoot,
         theme = hass.themes?.darkMode ? "dark" : "light";
       this.style.colorScheme = theme;
-      const standing = s?.attributes.settings;
-      if (
-        this.last === s &&
-        root.firstChild &&
-        (this.page !== "overview" || this.standing === standing)
-      )
-        return;
-      this.standing = standing;
+      const standing = {
+        ...s?.attributes.settings,
+        labels: s?.attributes.labels,
+      };
+      if (this.last === s && root.firstChild) return;
+
       this.last = s;
       const a = s?.attributes;
       if (

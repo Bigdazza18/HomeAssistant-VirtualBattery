@@ -10,11 +10,11 @@ What would a home battery have saved you last week? Virtual Battery replays your
 
 - Home Assistant 2026.10 or newer with Recorder and HTTP enabled. One simulation per installation.
 - UK half-hourly **import cost** data in the format below. The [EDF Energy integration](https://github.com/stevekirtley/HomeAssistant-EDFEnergy) previous accumulative cost sensor is the intended source. Check its attributes in Developer Tools → States. A cumulative kWh sensor alone is insufficient.
-- This release is for fresh installs. If you already run a custom integration called `virtual_battery`, keep that installation and its backups separate. This version does not migrate prototype storage.
+- The original prototype needs a [migration plan](#upgrading-the-prototype) before restart. Do not install alongside another project using the same `virtual_battery` domain.
 
 ## Install
 
-1. In HACS open the three-dot menu → **Custom repositories**. Add `https://github.com/Bigdazza18/HomeAssistant-VirtualBattery` as **Integration**. Search for **Virtual Battery** and download it. Alternatively, unpack the [release ZIP](https://github.com/Bigdazza18/HomeAssistant-VirtualBattery/releases/latest) into your Home Assistant configuration directory so the manifest is at `custom_components/virtual_battery/manifest.json`.
+1. In Home Assistant Marketplace (or HACS on earlier versions), open **Custom repositories**. Add `https://github.com/Bigdazza18/HomeAssistant-VirtualBattery` as **Integration**. Search for **Virtual Battery** and download it. Alternatively, unpack the [release ZIP](https://github.com/Bigdazza18/HomeAssistant-VirtualBattery/releases/latest) into your Home Assistant configuration directory so the manifest is at `custom_components/virtual_battery/manifest.json`.
 2. Restart Home Assistant. Go to **Settings → Devices & services → Add integration → Virtual Battery**. Select your electricity import cost sensor. Leave the two optional sources blank unless they match the formats below.
 3. Enable advanced mode in your profile. In **Settings → Dashboards → three-dot menu → Resources**, add `/virtual_battery/card.js` as a **JavaScript module**. Refresh the browser.
 4. Create an empty dashboard. In its raw configuration editor paste the contents of [dashboard.json](examples/dashboard.json) for the Overview, Half hours, Payback and Settings views. JSON is valid YAML. Use a new dashboard to avoid replacing existing views.
@@ -48,6 +48,31 @@ At startup and on **Refresh readings**, Virtual Battery checks up to nine days o
 If you see **Waiting for a complete day**, check the source units and timestamps. Each complete London day needs 48 readings, or 46 or 50 when clocks change. Incomplete days are skipped. Stored energy carries across missing days and the dashboard flags internal gaps. Costs and projections use only included days.
 
 The model assumes constant power limits and symmetric conversion losses. It cannot reconstruct short demand spikes, unseen solar generation, export revenue or equipment-specific behaviour. Opening and closing stored energy can differ. Payback repeats the observed days after a warm-up cycle and assumes linear capacity decline. Short samples are poor annual forecasts.
+
+## Upgrading the prototype
+
+Only use these steps for the original single-store prototype with an empty config entry and local `edf`, `kia` and `free` history. Existing public installations with a configured meter upgrade normally.
+
+1. Back up the existing integration directory, dashboard, resource registration and Home Assistant storage. Keep the existing integration entry. Do not delete it.
+2. Create `virtual_battery_migration.json` in the Home Assistant configuration directory. Replace the example values below. Use your existing entry ID and the Unix timestamp of your original first replay midnight. Supply your actual charging hours, battery count, tariff rates and other previously hard-coded settings. The old store's saved settings take precedence. The optional standing charge sensor reports **pounds per day** and overrides the manual pence value when available.
+3. Install this release from **Bigdazza18/HomeAssistant-VirtualBattery**, restart and replace the old card resource with `/virtual_battery/card.js`. Verify the replay sensor, readings, settings and totals. Remove the temporary plan once the integration is working.
+
+```json
+{
+  "entry_id": "REPLACE_WITH_YOUR_ENTRY_ID",
+  "start": 1735689600,
+  "sources": {
+    "meter": "sensor.example_import_cost",
+    "ev": "input_text.example_ledger",
+    "free": "event.example_free_sessions",
+    "standing_sensor": "sensor.example_standing_charge"
+  },
+  "settings": {"batteries": 1, "infer_ev": 0, "fixed_rate": 25, "fixed_daily": 55},
+  "labels": {"meter": "Current", "fixed": "Comparison", "flexible": "Alternative"}
+}
+```
+
+The import copies all points into entry-specific storage, keeps the old store intact and excludes pre-start readings from the replay. A mismatched plan, missing history, gaps between complete days or conflicting destination data stops the import. For a migrated installation, Restore defaults returns to the imported settings. Keep local plans and backups private.
 
 ## Development
 
