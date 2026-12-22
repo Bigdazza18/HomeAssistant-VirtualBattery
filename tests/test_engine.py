@@ -195,3 +195,47 @@ def test_charge_window():
             sum(r[-1] for r in build(db, dict(BASE, start_hour=start, end_hour=end)))
             == count
         )
+
+
+def ledger_rows(loads, reports, rates=None):
+    meter = {
+        str(START + i * 1800): [load, rates[i] if rates else 0.3]
+        for i, load in enumerate(loads)
+    }
+    events = {str(START + minute * 60): [wh, True, True] for minute, wh in reports}
+    return build({"meter": meter, "ev": events}, BASE)
+
+
+def test_delayed_report_excludes_quiet_tail_and_later_appliance_spike():
+    loads = [0.2, 3.6, 3.7, 1.1, 0.22, 0.3, 0.55, 0.2, 2.1, 0.25]
+    readings = [(0, 0), (300, 7500)]
+    rows = ledger_rows(loads, readings)
+    assert rows[0][4] == 0
+    assert all(r[4] > 0 for r in rows[1:4])
+    assert all(r[4] == 0 for r in rows[4:])
+    assert abs(sum(r[4] for r in rows) - 7.5) < 1e-9
+    assert [r[4] for r in rows] == [
+        r[4] for r in ledger_rows(loads, readings, [0.01] * 4 + [0.45] * 6)
+    ]
+
+
+def test_real_peak_charge_is_retained():
+    loads = [0.25] * 11 + [3.5, 3.6, 3.5, 0.25, 0.25]
+    rows = ledger_rows(loads, [(330, 2000), (480, 11000)])
+    assert sum(r[4] for r in rows if not r[-1]) > 5
+    assert rows[-1][4] == 0
+    assert abs(sum(r[4] for r in rows) - 9) < 1e-9
+
+
+def test_shared_interval_redistributes_excess_without_losing_energy():
+    rows = ledger_rows([3, 3, 3], [(0, 0), (50, 5000), (90, 8900)])
+    assert all(0 <= r[4] <= r[2] for r in rows)
+    assert abs(sum(r[4] for r in rows) - 8.9) < 1e-9
+
+
+def test_slow_charge_and_inconsistent_totals():
+    rows = ledger_rows([0.7] * 6, [(0, 0), (180, 3000)])
+    assert all(abs(r[4] - 0.5) < 1e-9 for r in rows)
+    rows = ledger_rows([0.1, 0, 0.2], [(0, 0), (90, 10000)])
+    assert all(r[4] == r[2] for r in rows)
+    assert all(r[4] == 0 for r in ledger_rows([3, 3], [(0, 500), (60, 0)]))

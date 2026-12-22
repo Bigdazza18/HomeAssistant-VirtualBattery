@@ -85,6 +85,57 @@ def complete_days(db):
     return valid
 
 
+def _charging_weights(meter, overlap):
+    """Estimate active half hours from demand, independently of tariff times."""
+    # A pair of high readings distinguishes typical home charging from a
+    # single appliance spike. Use the local low-load median as background.
+    high = {t for t in overlap if meter[t][0] >= 1.5}
+    sustained = {t for t in high if t - 1800 in high or t + 1800 in high}
+    if not sustained:
+        return {}
+    quiet = [
+        meter[t][0]
+        for t in range(min(overlap) - 7200, max(overlap) + 7201, 1800)
+        if t in meter and meter[t][0] < 1.5
+    ]
+    base = median(quiet) if quiet else 0.25
+    # Allow one partial interval at either edge, but do not carry on
+    # charging through ordinary background demand until the next report.
+    return {
+        t: fraction * (meter[t][0] - base)
+        for t, fraction in overlap.items()
+        if t in sustained
+        or (
+            (t - 1800 in sustained or t + 1800 in sustained)
+            and meter[t][0] - base >= 0.5
+        )
+    }
+
+
+def _allocate(ev, meter, overlap, energy):
+    """Fit one ledger increase, respecting previously assigned meter capacity."""
+    available = {t: max(0, meter[t][0] - ev[t]) for t in overlap}
+    weights = _charging_weights(meter, overlap)
+    if sum(available[t] for t in weights) < energy:
+        # Weak or conflicting evidence: retain the report window. Do not
+        # force a slow charge into a brief high-load interval.
+        weights = {
+            t: fraction * max(0.01, meter[t][0] - 0.25)
+            for t, fraction in overlap.items()
+        }
+    while weights and energy > 1e-10:
+        scale = energy / sum(weights.values())
+        full = [t for t, w in weights.items() if scale * w >= available[t]]
+        if not full:
+            for t, w in weights.items():
+                ev[t] += scale * w
+            return
+        for t in full:
+            ev[t] += available[t]
+            energy -= available[t]
+            del weights[t]
+
+
 def inputs(db, cfg=DEFAULT):
     meter = {int(t): v for t, v in db.get("meter", {}).items()}
     reports = sorted((int(t), *v) for t, v in db.get("ev", {}).items())
@@ -95,18 +146,16 @@ def inputs(db, cfg=DEFAULT):
         if b - a > 86400 or new < old:
             continue
         slots = range(a // 1800 * 1800, b, 1800)
-        weights = {}
+        overlap = {}
         for t in slots:
             if t not in meter:
                 continue
             fraction = (min(t + 1800, b) - max(t, a)) / 1800
             if new > old or (fraction == 1 and b - a <= 3600 and not p and not q):
                 known.add(t)
-            weights[t] = fraction * max(0.01, meter[t][0] - 0.25)
-        if new > old and weights:
-            scale = (new - old) / 1000 / sum(weights.values())
-            for t, w in weights.items():
-                ev[t] += scale * w
+            overlap[t] = fraction
+        if new > old and overlap:
+            _allocate(ev, meter, overlap, (new - old) / 1000)
     rows = []
     for t in sorted(meter):
         load, rate = meter[t]

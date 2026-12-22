@@ -41,7 +41,9 @@ Open the dashboard's **Settings** view. Enter the total rated capacity before re
 {"charges":[{"start":"2025-02-03T08:00:00Z","end":"2025-02-03T08:30:00Z","consumption":0.42,"rate":0.32}]}
 ```
 
-An optional free-session entity can supply a `free_electricity_windows` attribute with start and end timestamps in the same format. An optional EV ledger must have a JSON **state** with Unix seconds `t`, cumulative energy in Wh `e` and optional charging flag `p`. EV energy is estimated across overlapping intervals and kept on grid. EV inference is off by default. Enabling it can misclassify sustained household loads.
+An optional free-session entity can supply a `free_electricity_windows` attribute with start and end timestamps in the same format. An optional EV ledger must have a JSON **state** with Unix seconds `t`, cumulative energy in Wh `e` and optional charging flag `p`. Ledger increases stay on the grid. When the car reports late, the replay looks for consecutive half hours with at least 1.5 kWh of metered demand each. It estimates background use from nearby quieter readings and allows a partial interval at either end when demand exceeds that background by at least 0.5 kWh. If the likely charging intervals cannot accommodate the recorded energy, it uses the wider report window. Allocations share the available metered energy and never depend on the tariff.
+
+The last allocated half hour estimates when charging ended. Slow charging, missing readings and simultaneous appliances can make timing uncertain. The separate EV inference option (off by default) estimates charging without ledger coverage and can misclassify sustained household loads.
 
 ## History and limitations
 
